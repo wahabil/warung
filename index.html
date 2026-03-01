@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kasir Warkop - Login</title>
+    <link rel="manifest" href="/manifest-kasir.json">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <style>
+        body { background-color: #f8f9fa; overflow-x: hidden; font-family: 'Segoe UI', sans-serif; }
+        
+        /* ITEM PRODUK */
+        .product-card {
+            cursor: pointer; transition: transform 0.1s; border: none;
+            background: white; border-radius: 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            height: 100%;
+        }
+        .product-card:active { transform: scale(0.95); background-color: #e9ecef; }
+        
+        /* KERANJANG BELANJA */
+        .cart-area {
+            background: white; height: 100vh; 
+            border-left: 1px solid #dee2e6;
+            display: flex; flex-direction: column;
+        }
+
+        /* TABS KATEGORI */
+        .nav-pills .nav-link {
+            border-radius: 20px; color: #555; font-weight: 600;
+            background-color: white; border: 1px solid #ddd;
+            margin-right: 5px; margin-bottom: 5px;
+        }
+        .nav-pills .nav-link.active { background-color: #0d6efd; color: white; border-color: #0d6efd; }
+        .btn-cat-minuman.active { background-color: #0dcaf0 !important; border-color: #0dcaf0; }
+        .btn-cat-makanan.active { background-color: #ffc107 !important; border-color: #ffc107; color: black !important; }
+        .btn-cat-snack.active { background-color: #198754 !important; border-color: #198754; }
+
+        /* LOGIN OVERLAY (GEMBOK) */
+        #loginOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #e3f2fd; z-index: 9999;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .letter-spacing-2 { letter-spacing: 5px; font-weight: bold; font-size: 1.5rem; }
+
+        /* Responsive Mobile */
+        @media (max-width: 768px) {
+            .cart-area { 
+                height: auto; border-left: none; border-top: 1px solid #dee2e6;
+                position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
+                box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+            }
+            #cartItems { max-height: 150px; overflow-y: auto; display: none; }
+            .cart-expanded #cartItems { display: block; }
+            .main-content { padding-bottom: 80px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <div class="card p-4 shadow-lg border-0" style="max-width: 400px; width: 90%; border-radius: 15px;">
+        <div class="text-center mb-4">
+            <h1 style="font-size: 3rem;">🏪</h1>
+            <h3 class="fw-bold">Login Kasir</h3>
+            <p class="text-muted">Masukkan nomor WA Karyawan</p>
+        </div>
+
+        <div id="stepHP">
+            <div class="mb-3">
+                <label class="fw-bold">Nomor WhatsApp</label>
+                <input type="number" id="loginHP" class="form-control form-control-lg" placeholder="0812345xxx">
+            </div>
+            <button class="btn btn-primary w-100 btn-lg fw-bold" onclick="mintaOTP()">Kirimi Kode OTP</button>
+        </div>
+
+        <div id="stepOTP" style="display: none;">
+            <div class="mb-3">
+                <label class="fw-bold">Kode OTP</label>
+                <input type="number" id="loginOTP" class="form-control form-control-lg text-center letter-spacing-2" placeholder="XXXX">
+            </div>
+            <button class="btn btn-success w-100 btn-lg fw-bold" onclick="verifikasiLogin()">Masuk Kasir</button>
+            <button class="btn btn-link w-100 mt-2 text-decoration-none" onclick="location.reload()">Ulangi</button>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid" id="mainApp" style="filter: blur(5px);">
+    <div class="row">
+        
+        <div class="col-md-8 col-lg-9 p-3 main-content">
+            
+            <div class="d-flex justify-content-between align-items-center mb-3 bg-white p-3 rounded shadow-sm">
+                <div>
+                    <h4 class="fw-bold mb-0">🏪 Kasir Warkop</h4>
+                    <span class="badge bg-primary" id="shiftBadge">Loading...</span>
+                    <span class="badge bg-secondary" id="userBadge">...</span>
+                </div>
+                <button class="btn btn-outline-danger btn-sm fw-bold" onclick="logout()">
+                    🚪 Logout
+                </button>
+            </div>
+
+            <ul class="nav nav-pills mb-3" id="pills-tab">
+                <li class="nav-item"><button class="nav-link active" onclick="filterMenu('all')">Semua</button></li>
+                <li class="nav-item"><button class="nav-link btn-cat-minuman" onclick="filterMenu('minuman')">☕ Minuman</button></li>
+                <li class="nav-item"><button class="nav-link btn-cat-makanan" onclick="filterMenu('makanan')">🍜 Makanan</button></li>
+                <li class="nav-item"><button class="nav-link btn-cat-snack" onclick="filterMenu('snack')">🍟 Snack</button></li>
+            </ul>
+
+            <div class="row g-2" id="menuContainer">
+                <div class="text-center mt-5 text-muted">Sedang memuat menu...</div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg-3 cart-area p-3" id="cartArea">
+            <div class="d-flex justify-content-between align-items-center mb-3" onclick="toggleCartMobile()">
+                <h5 class="fw-bold mb-0">🛒 Keranjang <span class="badge bg-danger rounded-pill" id="cartCount">0</span></h5>
+                <small class="text-muted d-md-none">^ Klik utk lihat</small>
+            </div>
+            
+            <div class="flex-grow-1 overflow-auto" id="cartItems">
+                <div class="text-center text-muted mt-5 small">Belum ada item.</div>
+            </div>
+
+            <div class="mt-3 border-top pt-3">
+                <div class="d-flex justify-content-between fw-bold fs-5 mb-3">
+                    <span>Total:</span>
+                    <span id="totalBayar">Rp 0</span>
+                </div>
+                <button class="btn btn-primary w-100 btn-lg fw-bold" onclick="prosesBayar()" id="btnBayar" disabled>💰 BAYAR</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let allMenu = []; 
+    let cart = {};    
+    const baseUrl = window.location.origin + '/api';
+
+    // --- 1. LOGIC AUTH (LOGIN/LOGOUT) ---
+    
+    // Cek Token saat pertama kali buka
+    const myToken = localStorage.getItem('warung_token');
+    const myName = localStorage.getItem('warung_user');
+    
+    if (myToken) {
+        // Kalau ada token, langsung masuk
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('mainApp').style.filter = 'none';
+        document.getElementById('userBadge').innerText = myName || 'Kasir';
+        init(); // Load Menu
+    } else {
+        // Kalau gak ada, biarkan overlay muncul
+    }
+
+    async function mintaOTP() {
+        const phone = document.getElementById('loginHP').value;
+        if(!phone) return alert("Isi nomor WA dulu!");
+        
+        try {
+            const res = await fetch(`${baseUrl}/auth/otp`, {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ phone })
+            });
+            const json = await res.json();
+            if(json.success) {
+                document.getElementById('stepHP').style.display = 'none';
+                document.getElementById('stepOTP').style.display = 'block';
+            } else { alert(json.error); }
+        } catch(e) { alert("Server Error: " + e.message); }
+    }
+
+    async function verifikasiLogin() {
+        const phone = document.getElementById('loginHP').value;
+        const code = document.getElementById('loginOTP').value;
+        try {
+            const res = await fetch(`${baseUrl}/auth/login`, {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ phone, code })
+            });
+            const json = await res.json();
+            if(json.success) {
+                // Simpan Token & Nama
+                localStorage.setItem('warung_token', json.token);
+                localStorage.setItem('warung_user', json.user.fullname);
+                location.reload(); // Refresh halaman biar bersih
+            } else { alert("Kode OTP Salah!"); }
+        } catch(e) { alert(e.message); }
+    }
+
+    function logout() {
+        if(confirm("Yakin mau logout?")) {
+            localStorage.removeItem('warung_token');
+            localStorage.removeItem('warung_user');
+            location.reload();
+        }
+    }
+
+    // --- 2. LOGIC KASIR (FETCH PAKAI TOKEN) ---
+
+    async function init() {
+        const token = localStorage.getItem('warung_token');
+        try {
+            // Fetch dengan Header Authorization
+            const res = await fetch(`${baseUrl}/menu`, {
+                headers: { 'Authorization': token }
+            });
+            
+            // Kalau token expired/invalid (401/403)
+            if(res.status === 401 || res.status === 403) {
+                alert("Sesi habis, silakan login lagi.");
+                logout(); 
+                return;
+            }
+
+            const data = await res.json();
+            
+            if (data.status === 'CLOSED') {
+                document.body.innerHTML = `<div class="p-5 text-center"><h1>⛔ MAAF TOKO TUTUP</h1><p>${data.message}</p><button class="btn btn-primary" onclick="logout()">Logout</button></div>`;
+                return;
+            }
+
+            document.getElementById('shiftBadge').innerText = "Shift: " + data.shift;
+            allMenu = data.menu; 
+            renderMenu('all');   
+
+        } catch (e) {
+            alert("Gagal ambil menu: " + e.message);
+        }
+    }
+
+    // (LOGIC RENDER, CART, & BAYAR SAMA SEPERTI SEBELUMNYA)
+    function renderMenu(kategori) {
+        const container = document.getElementById('menuContainer');
+        container.innerHTML = '';
+        document.querySelectorAll('.nav-link').forEach(btn => btn.classList.remove('active'));
+        if(event && event.target) event.target.classList.add('active'); 
+
+        const filtered = kategori === 'all' ? allMenu : allMenu.filter(item => item.kategori === kategori);
+
+        if(filtered.length === 0) {
+            container.innerHTML = '<div class="col-12 text-center text-muted py-5">Item kosong.</div>'; return;
+        }
+
+        filtered.forEach(p => {
+            let borderClass = p.kategori === 'minuman' ? 'border-info' : (p.kategori === 'makanan' ? 'border-warning' : 'border-success');
+            container.innerHTML += `
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="product-card p-3 d-flex flex-column justify-content-between h-100" onclick="addToCart(${p.id})">
+                        <div><small class="text-uppercase text-muted" style="font-size:10px">${p.kategori}</small><h6 class="fw-bold mb-1 mt-1">${p.nama_menu}</h6></div>
+                        <div class="text-primary fw-bold mt-2">Rp ${parseInt(p.harga).toLocaleString()}</div>
+                    </div>
+                </div>`;
+        });
+    }
+
+    window.filterMenu = function(cat) { renderMenu(cat); }
+
+    function addToCart(id) {
+        const item = allMenu.find(p => p.id === id);
+        if(!item) return;
+        if (!cart[id]) cart[id] = { qty: 1, price: item.harga, name: item.nama_menu };
+        else cart[id].qty++;
+        updateCartDisplay();
+    }
+
+    function updateCartDisplay() {
+        const cartDiv = document.getElementById('cartItems');
+        const items = Object.keys(cart);
+        cartDiv.innerHTML = ''; let total = 0, count = 0;
+
+        if (items.length === 0) {
+            cartDiv.innerHTML = '<div class="text-center text-muted mt-5 small">Keranjang Kosong</div>';
+            document.getElementById('btnBayar').disabled = true;
+            document.getElementById('totalBayar').innerText = 'Rp 0';
+            document.getElementById('cartCount').innerText = 0;
+            return;
+        }
+
+        items.forEach(id => {
+            const item = cart[id]; total += item.qty * item.price; count += item.qty;
+            cartDiv.innerHTML += `
+                <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
+                    <div style="line-height:1.2"><div class="fw-bold text-truncate" style="max-width:120px">${item.name}</div><small class="text-muted">Rp ${parseInt(item.price).toLocaleString()}</small></div>
+                    <div class="d-flex align-items-center"><button class="btn btn-sm btn-outline-secondary px-2 py-0" onclick="ubahQty(${id}, -1)">-</button><span class="mx-2 fw-bold">${item.qty}</span><button class="btn btn-sm btn-outline-primary px-2 py-0" onclick="ubahQty(${id}, 1)">+</button></div>
+                </div>`;
+        });
+        document.getElementById('totalBayar').innerText = 'Rp ' + total.toLocaleString();
+        document.getElementById('cartCount').innerText = count;
+        document.getElementById('btnBayar').disabled = false;
+    }
+
+    window.ubahQty = function(id, delta) {
+        if (cart[id]) { cart[id].qty += delta; if (cart[id].qty <= 0) delete cart[id]; updateCartDisplay(); }
+    }
+
+    async function prosesBayar() {
+        const token = localStorage.getItem('warung_token'); // Ambil token
+        const btn = document.getElementById('btnBayar');
+        if(!confirm("Proses transaksi ini?")) return;
+        btn.disabled = true; btn.innerText = "Memproses...";
+        
+        try {
+            const res = await fetch(`${baseUrl}/transaksi`, {
+                method: 'POST',
+                // Masukkan Token di Header
+                headers: { 'Content-Type': 'application/json', 'Authorization': token },
+                body: JSON.stringify({ items: Object.keys(cart).map(id => ({ productId: id, qty: cart[id].qty })) })
+            });
+            const json = await res.json();
+
+            if (json.success) {
+                alert(`✅ Transaksi Sukses!\nTotal: Rp ${json.total.toLocaleString()}`);
+                cart = {}; updateCartDisplay();
+            } else { alert("❌ Gagal: " + (json.message || json.error)); }
+        } catch (e) { alert("Error: " + e.message); } 
+        finally { btn.disabled = false; btn.innerText = "💰 BAYAR"; }
+    }
+
+    window.toggleCartMobile = function() {
+        if(window.innerWidth < 768) document.getElementById('cartArea').classList.toggle('cart-expanded');
+    }
+</script>
+</body>
+</html>

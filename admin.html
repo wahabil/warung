@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOSS MODE - Keuangan Warkop</title>
+    <link rel="manifest" href="/manifest-admin.json">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>
+        /* --- 1. RESET CSS (Biar Presisi di HP) --- */
+        * { box-sizing: border-box; } /* Wajib biar padding gak bikin lebar offside */
+
+        /* --- 2. DEFINISI WARNA (VARIABLES) --- */
+        :root {
+            /* Default: DARK MODE */
+            --bg: #1a1a1a;
+            --card: #2d2d2d;
+            --text: #e0e0e0;
+            --input-bg: #404040;
+            --border: #444;
+            --green: #4caf50;
+            --red: #f44336;
+            --blue: #2196f3;
+            --shadow: rgba(0,0,0,0.3);
+        }
+
+        /* LIGHT MODE */
+        [data-theme="light"] {
+            --bg: #f5f5f5;        /* Abu muda soft */
+            --card: #ffffff;      /* Putih bersih */
+            --text: #333333;      /* Hitam */
+            --input-bg: #ffffff;  /* Putih */
+            --border: #dddddd;    /* Abu border */
+            --shadow: rgba(0,0,0,0.1);
+        }
+
+        /* --- 3. LAYOUT UTAMA --- */
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: var(--bg); 
+            color: var(--text); 
+            margin: 0; /* Hapus margin body bawaan HP */
+            padding: 0; 
+            transition: background 0.3s, color 0.3s;
+        }
+        
+        .container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+            padding: 15px; /* Jarak aman dari pinggir layar HP */
+            width: 100%;
+        }
+
+        /* HEADER */
+        .header-boss { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 20px; 
+            padding-bottom: 15px; 
+            border-bottom: 1px solid var(--border); 
+        }
+
+        /* GRID SYSTEM (Responsive) */
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); /* Laptop: 3 Kolom */
+            gap: 15px; 
+            margin-bottom: 20px; 
+        }
+
+        /* --- 4. KOMPONEN KARTU --- */
+        .card { 
+            background: var(--card); 
+            padding: 15px; 
+            border-radius: 10px; 
+            box-shadow: 0 2px 4px var(--shadow);
+            border: 1px solid var(--border);
+            width: 100%;
+            transition: background 0.3s, border 0.3s;
+        }
+        .card h3 { margin: 0 0 5px 0; font-size: 13px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.5px; }
+        .card .value { font-size: 24px; font-weight: bold; }
+        
+        /* --- 5. INPUT & TOMBOL --- */
+        input, select, button { 
+            width: 100%; 
+            padding: 12px; 
+            margin-bottom: 10px; 
+            border-radius: 6px; 
+            font-size: 14px; 
+            outline: none;
+        }
+        
+        input, select { 
+            background: var(--input-bg); 
+            color: var(--text); 
+            border: 1px solid var(--border); 
+            transition: 0.3s;
+        }
+        input:focus, select:focus { border-color: var(--blue); }
+        
+        button { cursor: pointer; font-weight: bold; border: none; transition: 0.2s; }
+        button:hover { opacity: 0.85; }
+        
+        /* Navigasi */
+        .btn-nav { 
+            display: inline-flex; align-items: center; justify-content: center; 
+            padding: 8px 12px; text-decoration: none; border-radius: 6px; 
+            font-weight: bold; font-size: 13px; color: white; background: #555; 
+            border: none; margin-left: 5px; cursor: pointer;
+        }
+        .btn-back { background: var(--blue); }
+        .btn-logout { background: var(--red); }
+        .btn-theme { background: var(--text); color: var(--bg); font-size: 16px; width: 38px; padding: 0; height: 34px; }
+        
+        /* --- 6. TABEL --- */
+        table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 5px; }
+        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { font-size: 11px; text-transform: uppercase; opacity: 0.7; background: rgba(128,128,128,0.05); }
+        
+        /* --- KHUSUS HP (RESPONSIVE) --- */
+        @media (max-width: 600px) {
+            .grid { 
+                grid-template-columns: 1fr; /* Jadi 1 Kolom lurus ke bawah */
+                gap: 10px;
+            }
+            .header-boss {
+                flex-direction: column; /* Header jadi atas-bawah */
+                align-items: flex-start;
+                gap: 10px;
+            }
+            .header-boss > div:last-child {
+                width: 100%;
+                display: flex;
+                justify-content: flex-end; /* Tombol pindah ke kanan */
+            }
+            .container { padding: 15px; }
+            .card .value { font-size: 22px; }
+        }
+
+        /* Utils */
+        .text-green { color: var(--green); }
+        .text-red { color: var(--red); }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div id="dashboard-section">
+        
+        <div class="header-boss">
+            <div>
+                <h1 style="margin:0; font-size: 24px;">😎 BOSS MODE</h1>
+                <small style="opacity: 0.7;">Laporan Keuangan & Jurnal</small>
+            </div>
+            <div style="display: flex; align-items: center;">
+                <button onclick="toggleTheme()" class="btn-nav btn-theme" id="themeIcon" title="Ganti Mode">☀️</button>
+                
+                <a href="/dashboard.html" class="btn-nav btn-back">⬅️ Menu</a>
+                <button onclick="logout()" class="btn-nav btn-logout">🚪</button>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="card" style="border-left: 4px solid var(--green);">
+                <h3>Pemasukan</h3>
+                <div class="value text-green" id="disp-income">Rp 0</div>
+            </div>
+            <div class="card" style="border-left: 4px solid var(--red);">
+                <h3>Pengeluaran</h3>
+                <div class="value text-red" id="disp-expense">Rp 0</div>
+            </div>
+            <div class="card" style="border-left: 4px solid var(--blue);">
+                <h3>Laba Bersih</h3>
+                <div class="value" id="disp-profit">Rp 0</div>
+                <small id="disp-status" style="font-size: 12px; opacity: 0.8;">Loading...</small>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 20px;">
+            <h3 style="color: var(--red);">💸 Catat Pengeluaran Baru</h3>
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;">
+                <input type="text" id="exp-desc" placeholder="Ket. (Contoh: Beli Es Batu)">
+                <input type="number" id="exp-amount" placeholder="Rp">
+            </div>
+            <select id="exp-cat">
+                <option value="Operasional">Operasional (Listrik/Sabun)</option>
+                <option value="Bahan Baku">Bahan Baku (Kopi/Gula)</option>
+                <option value="Gaji">Gaji Karyawan</option>
+                <option value="Lainnya">Lainnya</option>
+            </select>
+            <button onclick="submitExpense()" style="background: var(--red); color: white;">SIMPAN PENGELUARAN</button>
+        </div>
+
+        <h3 style="margin: 0 0 10px 5px;">📜 Jurnal Transaksi Hari Ini</h3>
+        <div class="card" style="padding: 0; overflow: hidden;">
+            <table id="journal-table">
+                <thead>
+                    <tr>
+                        <th width="15%">Jam</th>
+                        <th>Keterangan</th>
+                        <th width="15%">Tipe</th>
+                        <th width="25%" style="text-align: right;">Nominal</th>
+                    </tr>
+                </thead>
+                <tbody id="journal-body">
+                    <tr><td colspan="4" style="text-align:center; padding: 20px;">Memuat data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const API_URL = '/api';
+
+    // --- 1. SETTING TEMA (Dark/Light) ---
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateIcon(savedTheme);
+
+    function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme');
+        const newTheme = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        updateIcon(newTheme);
+    }
+
+    function updateIcon(theme) {
+        const btn = document.getElementById('themeIcon');
+        // Ikon menyesuaikan (Matahari buat ke Light, Bulan buat ke Dark)
+        btn.innerText = theme === 'light' ? '🌙' : '☀️'; 
+    }
+
+    // --- 2. CEK LOGIN (Satu Kunci) ---
+    const token = localStorage.getItem('warung_token'); 
+
+    if (!token) {
+        alert("Eits, Login lewat Dashboard dulu ya Bos!");
+        window.location.href = '/dashboard.html';
+    } else {
+        loadData();
+    }
+
+    // --- 3. AMBIL DATA ---
+    async function loadData() {
+        const headers = { 'Authorization': token };
+        try {
+            // A. Laporan
+            const resReport = await fetch(`${API_URL}/finance/monthly-report`, { headers });
+            if(resReport.status === 401) { logout(); return; }
+            const report = await resReport.json();
+            
+            if(report.success) {
+                document.getElementById('disp-income').innerText = formatRupiah(report.pemasukan);
+                document.getElementById('disp-expense').innerText = formatRupiah(report.pengeluaran);
+                
+                const elProfit = document.getElementById('disp-profit');
+                elProfit.innerText = formatRupiah(report.laba_bersih);
+                elProfit.className = 'value ' + (report.laba_bersih >= 0 ? 'text-green' : 'text-red');
+                document.getElementById('disp-status').innerText = report.status;
+            }
+
+            // B. Jurnal
+            const resJournal = await fetch(`${API_URL}/finance/jurnal`, { headers });
+            const jurnal = await resJournal.json();
+            
+            const tbody = document.getElementById('journal-body');
+            tbody.innerHTML = '';
+            
+            if(jurnal.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px; color:#888;">Belum ada transaksi hari ini</td></tr>';
+            } else {
+                jurnal.forEach(row => {
+                    const isOut = row.jenis === 'Pengeluaran';
+                    const color = isOut ? 'text-red' : 'text-green';
+                    const sign = isOut ? '-' : '+';
+                    const bgBadge = isOut ? 'rgba(244, 67, 54, 0.1)' : 'rgba(76, 175, 80, 0.1)';
+                    const borderBadge = isOut ? '#f44336' : '#4caf50';
+                    const jam = new Date(row.tanggal).toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td style="opacity:0.6; font-size:12px;">${jam}</td>
+                            <td>${row.keterangan}</td>
+                            <td><span style="color:${borderBadge}; background:${bgBadge}; padding: 3px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase;">${row.jenis}</span></td>
+                            <td class="${color}" style="font-weight:bold; text-align: right;">${sign} ${formatRupiah(row.nominal)}</td>
+                        </tr>
+                    `;
+                });
+            }
+        } catch (e) {
+            console.error(e);
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:red;">Gagal memuat data</td></tr>';
+        }
+    }
+
+    // --- 4. KIRIM PENGELUARAN ---
+    async function submitExpense() {
+        const desc = document.getElementById('exp-desc').value;
+        const cat = document.getElementById('exp-cat').value;
+        const amount = document.getElementById('exp-amount').value;
+
+        if(!desc || !amount) return alert("⚠️ Isi keterangan dan nominal dulu!");
+
+        try {
+            const res = await fetch(`${API_URL}/expenses`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': token },
+                body: JSON.stringify({ deskripsi: desc, kategori: cat, amount: amount })
+            });
+
+            const data = await res.json();
+            if(data.success) {
+                alert("✅ Sip! Pengeluaran tercatat.");
+                document.getElementById('exp-desc').value = '';
+                document.getElementById('exp-amount').value = '';
+                loadData(); 
+            } else {
+                alert("Gagal: " + data.error);
+            }
+        } catch(e) { alert("Error: " + e.message); }
+    }
+
+    function logout() {
+        if(confirm("Yakin mau logout?")) {
+            localStorage.removeItem('warung_token');
+            window.location.href = '/';
+        }
+    }
+
+    function formatRupiah(angka) {
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka);
+    }
+</script>
+
+</body>
+</html>

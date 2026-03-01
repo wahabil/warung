@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Owner - Warkop POS</title>
+    
+    <link rel="manifest" href="/manifest-admin.json">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+        .card-dashboard { border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .bg-gradient-primary { background: linear-gradient(135deg, #0d6efd, #0043a8); color: white; }
+        
+        /* LAYAR KUNCI (LOGIN) */
+        #loginOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #e3f2fd; z-index: 9999;
+            display: flex; align-items: center; justify-content: center;
+        }
+        
+        /* TABLE STYLING */
+        .table-responsive { border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <div class="card p-4 shadow-lg border-0" style="max-width: 400px; width: 90%; border-radius: 15px;">
+        <div class="text-center mb-4">
+            <h1 style="font-size: 3rem;">🔐</h1>
+            <h3 class="fw-bold">Login Owner</h3>
+            <p class="text-muted">Masukkan nomor WA terdaftar</p>
+        </div>
+
+        <div id="stepHP">
+            <div class="mb-3">
+                <label class="fw-bold">Nomor WhatsApp</label>
+                <input type="number" id="loginHP" class="form-control form-control-lg" placeholder="0812345xxx">
+            </div>
+            <button class="btn btn-primary w-100 btn-lg fw-bold" onclick="mintaOTP()">Kirimi Saya Kode</button>
+        </div>
+
+        <div id="stepOTP" style="display: none;">
+            <div class="mb-3">
+                <label class="fw-bold">Kode OTP</label>
+                <input type="number" id="loginOTP" class="form-control form-control-lg text-center letter-spacing-2" placeholder="XXXX">
+            </div>
+            <button class="btn btn-success w-100 btn-lg fw-bold" onclick="verifikasiLogin()">Buka Dashboard</button>
+            <button class="btn btn-link w-100 mt-2 text-decoration-none" onclick="location.reload()">Ulangi</button>
+        </div>
+    </div>
+</div>
+
+<div class="container mt-4 mb-5" id="mainDashboard" style="filter: blur(5px);">
+    
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h2 class="fw-bold mb-0">📈 Dashboard Owner</h2>
+        <p class="text-muted mb-0">Pantau performa warung real-time</p>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="/admin.html" class="btn btn-primary fw-bold">
+            💰 Keuangan
+        </a>
+
+        <a href="/" class="btn btn-warning fw-bold">
+            ☕ Kasir
+        </a>
+
+        <button class="btn btn-outline-danger" onclick="logout()">🚪 Keluar</button>
+    </div>
+</div>
+
+    <div id="reportArea">
+        
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="card card-dashboard p-4 text-center bg-white h-100">
+                    <h5 class="text-muted">Total Transaksi Hari Ini</h5>
+                    <h1 class="fw-bold text-primary" id="totalTrx">0</h1>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card card-dashboard p-4 text-center bg-gradient-primary h-100">
+                    <h5 class="text-white-50">Total Omzet Hari Ini</h5>
+                    <h1 class="fw-bold" id="totalOmzet">Rp 0</h1>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-dashboard p-4 bg-white mb-4">
+            <h5 class="mb-3 fw-bold">📊 Rincian Per Shift</h5>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light"><tr><th>Shift</th><th class="text-center">Trx</th><th class="text-end">Omzet</th></tr></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card card-dashboard p-4 bg-white mb-4 border-start border-4 border-primary">
+            <h5 class="mb-3 fw-bold">🏆 Top Kasir Hari Ini</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light"><tr><th>Nama Kasir</th><th class="text-center">Jml Transaksi</th><th class="text-end">Total Omzet</th></tr></thead>
+                    <tbody id="tableBodyKasir"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="card card-dashboard p-4 bg-white border-top border-4 border-warning h-100">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5 class="fw-bold">👥 Karyawan</h5>
+                        <button class="btn btn-sm btn-warning fw-bold text-white" data-bs-toggle="modal" data-bs-target="#modalTambahUser">+ User</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm"><thead class="table-light"><tr><th>Nama</th><th>Role</th><th>Aksi</th></tr></thead><tbody id="userTableBody"></tbody></table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card card-dashboard p-4 bg-white border-top border-4 border-success h-100">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5 class="fw-bold">🍔 Menu & Harga</h5>
+                        <button class="btn btn-sm btn-success fw-bold" data-bs-toggle="modal" data-bs-target="#modalTambahMenu">+ Menu</button>
+                    </div>
+                    <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                        <table class="table table-sm align-middle"><thead class="table-light"><tr><th>Menu</th><th>Harga</th><th>Aksi</th></tr></thead><tbody id="menuTableBody"></tbody></table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="modal fade" id="modalTambahUser" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Tambah Karyawan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3"><label>Nama Lengkap</label><input type="text" id="inputNama" class="form-control"></div>
+                <div class="mb-3"><label>No WhatsApp</label><input type="number" id="inputHP" class="form-control"></div>
+                <div class="mb-3"><label>Role</label><select id="inputRole" class="form-select"><option value="kasir">Kasir</option><option value="manager">Manager</option></select></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary" onclick="simpanUserBaru()">Simpan</button></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalTambahMenu" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Tambah Menu Baru</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3"><label>Nama Menu</label><input type="text" id="menuNama" class="form-control" placeholder="Contoh: Kopi Hitam"></div>
+                <div class="mb-3">
+                    <label>Kategori</label>
+                    <select id="menuKategori" class="form-select">
+                        <option value="minuman">Minuman</option><option value="makanan">Makanan</option><option value="snack">Snack/Rokok</option>
+                    </select>
+                </div>
+                <div class="mb-3"><label>Harga Jual (Rp)</label><input type="number" id="menuHarga" class="form-control" placeholder="3000"></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-success" onclick="simpanMenu()">Simpan Menu</button></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // URL API Dinamis (Otomatis deteksi domain/localhost)
+    const baseUrl = window.location.origin + '/api';
+
+    // --- CEK LOGIN ---
+    const myToken = localStorage.getItem('warung_token');
+    if (myToken) {
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('mainDashboard').style.filter = 'none';
+        bukaLaporan(); // Load Data Awal
+    }
+
+    // --- AUTHENTICATION ---
+    async function mintaOTP() {
+        const phone = document.getElementById('loginHP').value;
+        if(!phone) return alert("Isi nomor dulu Bos");
+        
+        try {
+            const res = await fetch(`${baseUrl}/auth/otp`, {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ phone })
+            });
+            const json = await res.json();
+            if(json.success) {
+                document.getElementById('stepHP').style.display = 'none';
+                document.getElementById('stepOTP').style.display = 'block';
+            } else { alert(json.error); }
+        } catch(e) { alert("Server Error: " + e.message); }
+    }
+
+    async function verifikasiLogin() {
+        const phone = document.getElementById('loginHP').value;
+        const code = document.getElementById('loginOTP').value;
+        try {
+            const res = await fetch(`${baseUrl}/auth/login`, {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ phone, code })
+            });
+            const json = await res.json();
+            if(json.success) {
+                if(json.user.role !== 'admin' && json.user.id !== 1) {
+                    alert("⛔ MAAF! Menu ini khusus Owner.");
+                    return;
+                }
+                localStorage.setItem('warung_token', json.token);
+                location.reload();
+            } else { alert("OTP Salah!"); }
+        } catch(e) { alert(e.message); }
+    }
+
+    function logout() {
+        if(confirm("Keluar dari dashboard?")) {
+            localStorage.removeItem('warung_token');
+            location.reload();
+        }
+    }
+
+    // --- FETCH DATA DASHBOARD ---
+    async function bukaLaporan() {
+        const token = localStorage.getItem('warung_token');
+        if(!token) return;
+
+        try {
+            const res = await fetch(`${baseUrl}/finance/dashboard`, { headers: { 'Authorization': token } });
+            if(res.status === 401) { logout(); return; }
+
+            const json = await res.json();
+            if(json.success) {
+                // 1. Shift Report
+                const tbody = document.getElementById('tableBody'); tbody.innerHTML = '';
+                let tOmzet = 0, tTrx = 0;
+                json.data.forEach(r => {
+                    tOmzet += parseInt(r.omzet || 0); tTrx += r.trx;
+                    tbody.innerHTML += `<tr><td>${r.nama_shift}</td><td class="text-center">${r.trx}</td><td class="text-end fw-bold">Rp ${parseInt(r.omzet||0).toLocaleString()}</td></tr>`;
+                });
+                document.getElementById('totalTrx').innerText = tTrx;
+                document.getElementById('totalOmzet').innerText = "Rp " + tOmzet.toLocaleString();
+
+                // 2. Kasir Report
+                const tbodyK = document.getElementById('tableBodyKasir'); tbodyK.innerHTML = '';
+                if(json.kasir) json.kasir.forEach((k,i) => {
+                    tbodyK.innerHTML += `<tr><td class="${i===0?'fw-bold text-primary':''}">${i===0?'👑 ':''}${k.fullname}</td><td class="text-center">${k.trx}</td><td class="text-end">Rp ${parseInt(k.omzet||0).toLocaleString()}</td></tr>`;
+                });
+
+                // Load Data Lain
+                loadUsers();
+                loadMenu();
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    // --- MANAJEMEN USER ---
+    async function loadUsers() {
+        const token = localStorage.getItem('warung_token');
+        const res = await fetch(`${baseUrl}/users`, { headers: { 'Authorization': token } });
+        const users = await res.json();
+        const tbody = document.getElementById('userTableBody'); tbody.innerHTML = '';
+        users.forEach(u => {
+            const isBos = u.role === 'admin' || u.id === 1;
+            tbody.innerHTML += `<tr><td>${u.fullname}</td><td><span class="badge ${isBos?'bg-primary':'bg-info'}">${u.role}</span></td><td>${!isBos ? `<button class="btn btn-sm btn-outline-danger" onclick="hapusUser(${u.id})">❌</button>`:''}</td></tr>`;
+        });
+    }
+
+    async function simpanUserBaru() {
+        const token = localStorage.getItem('warung_token');
+        const nama = document.getElementById('inputNama').value;
+        const hp = document.getElementById('inputHP').value;
+        const role = document.getElementById('inputRole').value;
+        
+        await fetch(`${baseUrl}/users`, {
+            method: 'POST', headers: {'Content-Type':'application/json', 'Authorization': token},
+            body: JSON.stringify({ username: nama.split(' ')[0], fullname: nama, phone: hp, role })
+        });
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalTambahUser')).hide();
+        loadUsers();
+    }
+
+    async function hapusUser(id) {
+        if(confirm("Hapus karyawan ini?")) {
+            const token = localStorage.getItem('warung_token');
+            await fetch(`${baseUrl}/users/${id}`, { method: 'DELETE', headers: { 'Authorization': token } });
+            loadUsers();
+        }
+    }
+
+    // --- MANAJEMEN MENU ---
+    async function loadMenu() {
+        const token = localStorage.getItem('warung_token');
+        const tbody = document.getElementById('menuTableBody');
+        try {
+            const res = await fetch(`${baseUrl}/products/manage`, { headers: { 'Authorization': token } });
+            const menus = await res.json();
+            tbody.innerHTML = '';
+            menus.forEach(m => {
+                tbody.innerHTML += `<tr><td class="fw-bold">${m.nama_menu}</td><td>Rp ${parseInt(m.harga).toLocaleString()}</td><td><button class="btn btn-sm btn-outline-danger" onclick="hapusMenu(${m.id})">❌</button></td></tr>`;
+            });
+        } catch(e) { console.error(e); }
+    }
+
+    async function simpanMenu() {
+        const token = localStorage.getItem('warung_token');
+        const nama = document.getElementById('menuNama').value;
+        const kat = document.getElementById('menuKategori').value;
+        const harga = document.getElementById('menuHarga').value;
+        
+        if(!nama || !harga) return alert("Lengkapi data!");
+
+        await fetch(`${baseUrl}/products`, {
+            method: 'POST', headers: {'Content-Type':'application/json', 'Authorization': token},
+            body: JSON.stringify({ nama_menu: nama, kategori: kat, harga: harga })
+        });
+        alert("Menu berhasil ditambah!");
+        document.getElementById('menuNama').value = '';
+        document.getElementById('menuHarga').value = '';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalTambahMenu')).hide();
+        loadMenu();
+    }
+
+    async function hapusMenu(id) {
+        if(confirm("Hapus menu ini dari semua shift?")) {
+            const token = localStorage.getItem('warung_token');
+            await fetch(`${baseUrl}/products/${id}`, { method: 'DELETE', headers: { 'Authorization': token } });
+            loadMenu();
+        }
+    }
+
+    // --- SERVICE WORKER (PWA) ---
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+            navigator.serviceWorker.register('./sw.js');
+        });
+    }
+</script>
+</body>
+</html>
